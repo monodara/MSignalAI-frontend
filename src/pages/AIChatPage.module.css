@@ -2,9 +2,7 @@
 .chatPageContainer {
   display: flex;
   justify-content: center;
-  align-items: center;
-  min-height: calc(100vh - 100px);
-  /* Adjust based on header/footer height */
+  align-items: flex-start;
   padding: 20px;
   box-sizing: border-box;
 }
@@ -17,9 +15,10 @@
   width: 800px;
   /* Wider for a full page */
   max-width: 100%;
-  height: 80vh;
-  /* Take up more vertical space */
-  max-height: 90vh;
+  /* Fit below the sticky site header (about 165px) so the input stays on screen. */
+  height: calc(100vh - 210px);
+  min-height: 420px;
+
   color: #E5E7EB;
   display: flex;
   flex-direction: column;
