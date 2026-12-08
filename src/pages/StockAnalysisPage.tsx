@@ -92,7 +92,9 @@ const StockAnalysisPage: React.FC = () => {
       })
       .catch((err) => {
         console.error('Error fetching agent analysis:', err);
-        if (!cancelled) setAnalysisError('Failed to get the AI analysis. Please try again.');
+        if (!cancelled) {
+          setAnalysisError(err instanceof Error ? err.message : 'Failed to get the AI analysis. Please try again.');
+        }
       })
       .finally(() => {
         if (!cancelled) setAnalysisLoading(false);

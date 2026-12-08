@@ -152,7 +152,10 @@ export const fetchAgentAnalysis = async (symbol: string, timeframe: string = "1d
     return await getWithRetry<AgentAnalysis>('/agent/analyze', { symbol, timeframe });
   } catch (err) {
     console.error(`Error fetching agent analysis for ${symbol}:`, err);
-    throw new Error(`Failed to get agent analysis for ${symbol}.`);
+    if (axios.isAxiosError(err) && err.response?.status === 503) {
+      throw new Error('The AI service is busy right now. Please try again in a few seconds.');
+    }
+    throw new Error(`Failed to get the AI analysis for ${symbol}. Please try again.`);
   }
 };
 
