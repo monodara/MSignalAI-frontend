@@ -4,11 +4,43 @@ import { StockData, SearchResult, MarketETF, MACDData, RSIData, BollingerBandDat
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
+// The backend runs on Cloud Run with min-instances=0, so the first request after an idle
+// period has to wait for a cold start (container boot + pandas/langchain imports).
+const REQUEST_TIMEOUT_MS = 60000;
+const RETRY_DELAY_MS = 2000;
+
+// A cold start typically surfaces as a timeout, a network error, or a 502/503/504 from the proxy.
+const isColdStartError = (err: unknown): boolean => {
+  if (!axios.isAxiosError(err)) return false;
+  if (!err.response) return true; // timeout or network error
+  return [502, 503, 504].includes(err.response.status);
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// GET with timeout and a single retry for cold-start style failures.
+const getWithRetry = async <T>(url: string, params?: any): Promise<T> => {
+  const request = () => axios.get<T>(`${API_BASE_URL}${url}`, { params, timeout: REQUEST_TIMEOUT_MS });
+  try {
+    return (await request()).data;
+  } catch (err) {
+    if (!isColdStartError(err)) throw err;
+    await sleep(RETRY_DELAY_MS);
+    return (await request()).data;
+  }
+};
+
+// Fire-and-forget request that wakes the backend up as soon as the app loads.
+export const warmUpBackend = (): void => {
+  axios.get(`${API_BASE_URL}/health`, { timeout: REQUEST_TIMEOUT_MS }).catch(() => {
+    // Ignore: real requests have their own error handling.
+  });
+};
+
 // Generic API call wrapper
 const apiCall = async <T>(url: string, params?: any): Promise<T> => {
   try {
-    const response = await axios.get<T>(`${API_BASE_URL}${url}`, { params });
-    return response.data;
+    return await getWithRetry<T>(url, params);
   } catch (err) {
     console.error(`Error fetching from ${url}:`, err);
     throw new Error(`Failed to fetch data from ${url}.`);
@@ -117,10 +149,7 @@ export const fetchFundamentalData = async (symbol: string, period: string = "qua
 
 export const fetchAgentAnalysis = async (symbol: string, timeframe: string = "1day"): Promise<AgentAnalysis> => {
   try {
-    const response = await axios.get<AgentAnalysis>(`${API_BASE_URL}/agent/analyze`, {
-      params: { symbol, timeframe }
-    });
-    return response.data;
+    return await getWithRetry<AgentAnalysis>('/agent/analyze', { symbol, timeframe });
   } catch (err) {
     console.error(`Error fetching agent analysis for ${symbol}:`, err);
     throw new Error(`Failed to get agent analysis for ${symbol}.`);
@@ -129,12 +158,11 @@ export const fetchAgentAnalysis = async (symbol: string, timeframe: string = "1d
 
 export const sendChatMessage = async (userMessage: string, session_id: string): Promise<string> => {
   try {
-    const response = await axios.post<{ response: string }>(`${API_BASE_URL}/chat/send_message`, null, { // null for body as params are in query
-      params: {
-        user_message: userMessage,
-        session_id: session_id
-      }
-    });
+    const response = await axios.post<{ response: string }>(
+      `${API_BASE_URL}/chat/send_message`,
+      { user_message: userMessage, session_id },
+      { timeout: REQUEST_TIMEOUT_MS }
+    );
     return response.data.response;
   } catch (err) {
     console.error(`Error sending chat message:`, err);

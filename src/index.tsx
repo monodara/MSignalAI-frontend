@@ -4,6 +4,10 @@ import './index.module.css'; // Import as CSS module
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { MarketETFsProvider } from './context/MarketETFsContext';
+import { warmUpBackend } from './services/api';
+
+// Wake the backend (Cloud Run scales to zero) while the UI is still loading.
+warmUpBackend();
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

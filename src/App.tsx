@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react'; // Removed useState
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 // Import Context
@@ -20,10 +20,24 @@ const AIChatPage = lazy(() => import('./pages/AIChatPage')); // Import AIChatPag
 
 function HomePage() {
   const { marketETFs, loading: etfsLoading, error: etfsError } = useMarketETFsContext();
+  const [slowLoading, setSlowLoading] = useState(false);
+
+  // The backend scales to zero, so the first load after idle time can take several seconds.
+  useEffect(() => {
+    if (!etfsLoading) {
+      setSlowLoading(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowLoading(true), 3000);
+    return () => clearTimeout(timer);
+  }, [etfsLoading]);
 
   return (
     <>
       {etfsError && <ErrorDisplay message={etfsError} />}
+      {etfsLoading && slowLoading && (
+        <p role="status">The server is waking up after being idle. This can take up to a minute on the first visit...</p>
+      )}
 
       <MarketETFs marketETFs={marketETFs} loading={etfsLoading} />
     </>
