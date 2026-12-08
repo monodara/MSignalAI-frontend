@@ -1,21 +1,25 @@
 // frontend/src/pages/StockChartPage.tsx
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { fetchStockData } from '../services/api';
-import { StockData } from '../types';
-import StockChart from '../components/StockChart'; // Import the StockChart component
+import { Link, useParams } from 'react-router-dom';
+import { fetchQuote, fetchStockData } from '../services/api';
+import { Quote, StockData } from '../types';
+import StockChart from '../components/StockChart';
+import { useToast } from '../components/Toast';
 import { getMyStockList, addStockToMyList, removeStockFromMyList } from '../utils/localStorage';
-import headerStyles from '../components/Header.module.css'; // Import header styles for buttons
-import appStyles from '../App.module.css'; // Import App.module.css for global styles
+import { changeDirection, formatChange, formatDate, formatPrice } from '../utils/format';
+import appStyles from '../App.module.css';
+import styles from './StockChartPage.module.css';
 
 const StockChartPage: React.FC = () => {
   const { symbol } = useParams<{ symbol: string }>();
-  const navigate = useNavigate(); // Initialize useNavigate
   const [stockData, setStockData] = useState<StockData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [interval, setInterval] = useState<string>('1day'); // Default interval for this page
+  const [interval, setInterval] = useState<string>('1day');
   const [isStockInList, setIsStockInList] = useState<boolean>(false);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState<boolean>(true);
+  const { showToast, toast } = useToast();
 
   // Fetch Stock Data for Chart
   const getStockData = useCallback(async (selectedSymbol: string, selectedInterval: string) => {
@@ -33,7 +37,6 @@ const StockChartPage: React.FC = () => {
     }
   }, []);
 
-  // Initial fetch for the stock from URL params
   useEffect(() => {
     if (symbol) {
       getStockData(symbol, interval);
@@ -41,48 +44,84 @@ const StockChartPage: React.FC = () => {
     }
   }, [symbol, interval, getStockData]);
 
+  // Header summary: latest daily close and change. Independent of the selected chart interval.
+  useEffect(() => {
+    if (!symbol) return;
+    let cancelled = false;
+    setQuote(null);
+    setQuoteLoading(true);
+    fetchQuote(symbol)
+      .then((q) => {
+        if (!cancelled) setQuote(q);
+      })
+      .catch((err) => console.error('Error fetching quote:', err))
+      .finally(() => {
+        if (!cancelled) setQuoteLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [symbol]);
+
   const handleToggleMyList = () => {
     if (!symbol) return;
-
     if (isStockInList) {
       removeStockFromMyList(symbol);
-      alert(`${symbol} removed from your list.`);
+      showToast(`${symbol} removed from your watchlist`);
     } else {
       addStockToMyList(symbol);
-      alert(`${symbol} added to your list!`);
+      showToast(`${symbol} added to your watchlist`);
     }
     setIsStockInList(!isStockInList);
-  };
-
-  const handleViewNews = () => {
-    if (symbol) {
-      navigate(`/stock/${symbol}/news`);
-    }
   };
 
   if (!symbol) {
     return <div className={appStyles.App}><h2>No stock symbol provided.</h2></div>;
   }
 
+  const direction = changeDirection(quote?.change);
+  const exchange = quote?.exchange || stockData?.meta.exchange;
+
   return (
     <div className={appStyles.App}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-        <h2>Stock Chart: {symbol}</h2>
-        <div>
-          <button onClick={handleToggleMyList} className={headerStyles['add-to-list-button']}>
-            {isStockInList ? 'Remove from My List' : 'Add to My List'}
+      <div className={styles.header}>
+        <div className={styles.summary}>
+          <div className={styles.titleRow}>
+            <h2 className={styles.symbol}>{symbol}</h2>
+            {exchange && <span className={styles.exchange}>{exchange}</span>}
+          </div>
+          {quoteLoading ? (
+            <div className={styles.priceSkeleton} aria-hidden="true" />
+          ) : quote && quote.close !== undefined ? (
+            <div className={styles.priceRow}>
+              <span className={styles.price}>{formatPrice(quote.close, quote.currency)}</span>
+              <span className={`${styles.change} ${styles[direction]}`}>
+                {formatChange(quote.change, quote.change_percent)}
+              </span>
+              {quote.datetime && <span className={styles.asOf}>Close of {formatDate(quote.datetime)}</span>}
+            </div>
+          ) : (
+            <span className={styles.asOf}>Price summary unavailable</span>
+          )}
+        </div>
+
+        <div className={styles.actions}>
+          <button
+            type="button"
+            onClick={handleToggleMyList}
+            className={`${styles.action} ${isStockInList ? styles.actionActive : ''}`}
+            aria-pressed={isStockInList}
+          >
+            {isStockInList ? '★ In watchlist' : '☆ Add to watchlist'}
           </button>
-          <button onClick={handleViewNews} className={headerStyles['view-button']} style={{ marginLeft: '10px' }}>
-            View News
-          </button>
-          <button onClick={() => navigate(`/stock/${symbol}/fundamental`)} className={headerStyles['view-button']} style={{ marginLeft: '10px' }}>
-            View Fundamentals
-          </button>
-          <button onClick={() => navigate(`/stock/${symbol}/analysis`)} className={headerStyles['view-button']} style={{ marginLeft: '10px' }}>
+          <Link to={`/stock/${symbol}/news`} className={styles.action}>News</Link>
+          <Link to={`/stock/${symbol}/fundamental`} className={styles.action}>Fundamentals</Link>
+          <Link to={`/stock/${symbol}/analysis`} className={`${styles.action} ${styles.primary}`}>
             Analyze with AI
-          </button>
+          </Link>
         </div>
       </div>
+
       <StockChart
         selectedSymbol={symbol}
         stockData={stockData}
@@ -91,6 +130,7 @@ const StockChartPage: React.FC = () => {
         interval={interval}
         setInterval={setInterval}
       />
+      {toast}
     </div>
   );
 };

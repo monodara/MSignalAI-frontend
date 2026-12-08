@@ -29,16 +29,28 @@ export interface SearchResult {
   instrument_type: string;
 }
 
-export interface MarketETF {
+// Daily summary of a symbol, as returned by /stock/{symbol}/quote and inside /market_etfs.
+// Built from end-of-day data, not a real-time quote.
+export interface Quote {
   symbol: string;
-  name: string;
-  open: string;
-  high: string;
-  low: string;
-  close: string;
-  volume: string;
-  datetime: string;
+  close?: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+  datetime?: string;
+  currency?: string;
+  exchange?: string;
+  previous_close?: number | null;
+  change?: number | null;
+  change_percent?: number | null;
+  history?: number[]; // recent daily closes, oldest first
   error?: string;
+}
+
+export interface MarketETF extends Quote {
+  name: string;
+  display_name: string;
 }
 
 export interface MACDHistogramItem {

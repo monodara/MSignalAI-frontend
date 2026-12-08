@@ -1,44 +1,128 @@
 /* Market ETFs Component Styles */
 .market-index-container {
-  margin-bottom: 24px;
+  margin: 0 auto 32px;
+  max-width: 1100px;
+}
+
+.titleRow {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: space-between;
+  margin-bottom: 14px;
 }
 
 .market-index-title {
-  font-size: 22px; /* Slightly larger title */
-  font-weight: bold;
   color: #E5E7EB;
-  margin-bottom: 15px; /* Increased margin */
-  text-align: center;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.asOf {
+  color: #6B7280;
+  font-size: 13px;
 }
 
 .market-index-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px; /* Increased gap */
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 
 .market-index-card {
   background-color: #1F2937;
-  padding: 18px; /* Increased padding */
-  border-radius: 8px;
-  min-width: 160px; /* Slightly increased min-width */
+  border: 1px solid #374151;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 150px;
+  padding: 16px 18px;
   text-align: left;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+  text-decoration: none;
+  transition: border-color 0.15s ease-in-out, transform 0.15s ease-in-out;
 }
 
-.market-index-symbol {
-  font-size: 19px; /* Slightly larger font */
-  font-weight: bold;
+a.market-index-card:hover,
+a.market-index-card:focus-visible {
+  border-color: #6366F1;
+  transform: translateY(-2px);
+}
+
+.cardHeader {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+}
+
+.market-index-name {
   color: #E5E7EB;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.symbol {
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .market-index-value {
-  font-size: 17px; /* Slightly larger font */
-  color: #10B981;
+  color: #F9FAFB;
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 4px;
 }
 
 .market-index-change {
-  font-size: 15px; /* Slightly larger font */
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.up {
+  color: #10B981;
+}
+
+.down {
+  color: #EF4444;
+}
+
+.flat {
   color: #9CA3AF;
+}
+
+.cardError {
+  color: #9CA3AF;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.skeleton {
+  animation: pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, #1F2937 0%, #273244 50%, #1F2937 100%);
+  background-size: 200% 100%;
+}
+
+@keyframes pulse {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .market-index-card {
+    transition: none;
+  }
 }

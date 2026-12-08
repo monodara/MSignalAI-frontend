@@ -1,6 +1,6 @@
 // frontend/src/services/api.ts
 import axios from 'axios';
-import { StockData, SearchResult, MarketETF, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis, StockState, ChatHistoryItem } from '../types';
+import { StockData, SearchResult, MarketETF, Quote, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis, StockState, ChatHistoryItem } from '../types';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
@@ -73,19 +73,16 @@ const transformStockDataResponse = (backendData: any): StockData => {
 };
 
 export const fetchMarketETFs = async (): Promise<MarketETF[]> => {
-  const responseData = await apiCall<any>('/market_etfs');
-  const etfs: MarketETF[] = Object.values(responseData).map((item: any) => ({
-    symbol: item.symbol,
-    name: item.name,
-    open: parseFloat(item.open).toFixed(2),
-    high: parseFloat(item.high).toFixed(2),
-    low: parseFloat(item.low).toFixed(2),
-    close: parseFloat(item.close).toFixed(2),
-    volume: item.volume,
-    datetime: item.datetime,
-    error: item.error,
+  const responseData = await apiCall<Record<string, MarketETF>>('/market_etfs');
+  return Object.values(responseData).map((item) => ({
+    ...item,
+    // Older backend versions did not send display_name.
+    display_name: item.display_name || item.name?.replace(/\s*ETF$/i, '') || item.symbol,
   }));
-  return etfs;
+};
+
+export const fetchQuote = async (symbol: string): Promise<Quote> => {
+  return await apiCall<Quote>(`/stock/${symbol}/quote`);
 };
 
 export const fetchStockData = async (symbol: string, interval: string): Promise<StockData> => {
