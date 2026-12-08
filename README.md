@@ -50,6 +50,7 @@ flowchart LR
         FUND[Fundamental metrics]
         NEWS[News classification<br/>gemini-2.5-flash]
         RULES[Rule engine<br/>technical / fundamental / news state]
+        OUT[5-day range backtest<br/>+ signal history stats]
         AI[AI analysis<br/>gemini-3-flash-preview]
         CHAT[Chat agent with tools<br/>LangChain + gemini-2.5-flash]
         CACHE[(Cache<br/>Redis or in-memory)]
@@ -63,6 +64,8 @@ flowchart LR
     IND --> RULES
     FUND --> RULES
     NEWS --> RULES
+    TD --> OUT
+    OUT --> AI
     RULES --> AI
     RULES --> CHAT
     AI --> CHAT
@@ -78,7 +81,11 @@ flowchart LR
 3. **AI interprets the signals.** The analysis model receives only the rule-based state, not raw
    prices, and returns a bias, summaries and risk factors in a fixed JSON schema. The page shows the
    same state as signal cards.
-4. **Chat uses tools.** The chat agent can look up tickers, fetch a stock's state and run the
+4. **History, not prophecy.** A 5-day price range comes from whichever of three models (random walk,
+   EWMA volatility, ARIMA) did best in a walk-forward backtest. Signal stats show what happened after
+   past occurrences of each signal, compared with any random day. Every number comes with its sample
+   size, and every event is dated on the first day it could have been known, so no future data leaks in.
+5. **Chat uses tools.** The chat agent can look up tickers, fetch a stock's state and run the
    analysis. It is prompted to link the tickers it mentions to their chart pages.
 
 ## Features
@@ -88,6 +95,9 @@ flowchart LR
   several intervals, and a price header with the daily change.
 - **AI analysis:** overall bias, technical and fundamental summaries, risk factors, timeframe
   selector, and the signals the AI was given.
+- **5-day range and signal history:** a range cone on the chart (50% and 80%), a backtest comparing
+  random walk, EWMA volatility and ARIMA, and what the stock did after past occurrences of each
+  signal versus any random day, with sample sizes and significance.
 - **News:** sentiment summary, impact badges, filters and sorting, and a "why it matters" line per event.
 - **Fundamentals:** profitability, growth, cash flow and balance sheet metrics with quarterly trends.
 - **Watchlist:** saved in the browser, with prices, change and the latest cached AI bias.

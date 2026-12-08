@@ -395,8 +395,75 @@ export interface AgentAnalysis {
   overall_bias: "Bullish" | "Bearish" | "Neutral" | "Bullish (Cautious)" | "Bearish (Cautious)";
   technical_summary: string;
   fundamental_summary: string;
+  outlook_summary?: string; // AI reading of the 5-day range and signal history (daily timeframe only)
   risk_factors: string[];
   generated_at?: string; // ISO timestamp of when the analysis was generated (analyses are cached for up to 1 hour)
+}
+
+// 5-day expected range (GET /stock/{symbol}/forecast)
+export type RangeModel = 'random_walk' | 'ewma' | 'arima';
+
+export interface ForecastBand {
+  date: string; // trading day (weekday; exchange holidays are not excluded)
+  median: number;
+  p10: number;
+  p25: number;
+  p75: number;
+  p90: number;
+}
+
+export interface BacktestModelStats {
+  coverage_50: number;
+  coverage_80: number;
+  width_80_pct: number;
+  interval_score: number;
+  order?: number[]; // ARIMA (p, d, q)
+}
+
+export interface ForecastResult {
+  symbol: string;
+  status: 'success' | 'insufficient_data';
+  horizon: number;
+  as_of?: string;
+  last_close?: number;
+  model?: RangeModel;
+  bands?: ForecastBand[];
+  backtest?: {
+    origins: number;
+    independent_windows: number;
+    models: Partial<Record<RangeModel, BacktestModelStats>>;
+  };
+}
+
+// Signal history stats (GET /stock/{symbol}/signal_stats)
+export interface ReturnStats {
+  up_share: number;
+  median: number; // log return over the horizon
+  p25: number;
+  p75: number;
+}
+
+export interface SignalStatRow extends Partial<ReturnStats> {
+  key: string;
+  label: string;
+  group: string;
+  active: boolean;
+  last_seen: string | null;
+  n: number;
+  too_few?: boolean;
+  p_value?: number;
+}
+
+export interface SignalStatsResult {
+  symbol: string;
+  status: 'success' | 'insufficient_data';
+  horizon: number;
+  bars?: number;
+  from?: string;
+  to?: string;
+  min_occurrences?: number;
+  base?: ReturnStats & { n: number };
+  signals?: SignalStatRow[];
 }
 
 export interface CachedAnalysisSummary {

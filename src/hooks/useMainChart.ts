@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { createChart, IChartApi, ISeriesApi, Time } from 'lightweight-charts';
 import { StockData, Divergences } from '../types';
 
+const DEFAULT_VISIBLE_BARS = 180;
+
 interface UseMainChartProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   stockData: StockData | null;
@@ -53,7 +55,14 @@ export const useMainChart = ({ containerRef, stockData, divergences }: UseMainCh
         low: parseFloat(d.low), close: parseFloat(d.close),
       }));
       candlestickSeriesRef.current.setData(chartData);
-      mainChartRef.current?.timeScale().fitContent();
+      // Daily data covers about two years. Start zoomed in on the most recent bars; users can
+      // still scroll back. A few empty slots on the right leave room for the 5-day range cone.
+      const timeScale = mainChartRef.current?.timeScale();
+      if (timeScale && chartData.length > DEFAULT_VISIBLE_BARS) {
+        timeScale.setVisibleLogicalRange({ from: chartData.length - DEFAULT_VISIBLE_BARS, to: chartData.length + 6 });
+      } else {
+        timeScale?.fitContent();
+      }
     }
   }, [stockData]);
 

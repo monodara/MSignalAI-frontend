@@ -7,6 +7,7 @@ import { AgentAnalysis, StockState } from '../types';
 import ErrorDisplay from '../components/ErrorDisplay';
 import Disclaimer from '../components/Disclaimer';
 import SignalCards from '../components/SignalCards';
+import OutlookSection from '../components/OutlookSection';
 import { formatRelativeTime } from '../utils/time';
 import appStyles from '../App.module.css';
 import styles from './StockAnalysisPage.module.css';
@@ -192,6 +193,13 @@ const StockAnalysisPage: React.FC = () => {
               <h4>Fundamental Summary</h4>
               <ReactMarkdown>{analysis.fundamental_summary}</ReactMarkdown>
 
+              {analysis.outlook_summary && (
+                <>
+                  <h4>Outlook from history (next 5 trading days)</h4>
+                  <ReactMarkdown>{analysis.outlook_summary}</ReactMarkdown>
+                </>
+              )}
+
               <h4>Risk Factors</h4>
               <ul>
                 {analysis.risk_factors.map((risk, index) => (
@@ -201,6 +209,13 @@ const StockAnalysisPage: React.FC = () => {
             </>
           )}
         </section>
+
+        {timeframe === '1day' && (
+          <section className={styles['analysis-section']}>
+            <h3>What history says (next 5 trading days)</h3>
+            <OutlookSection symbol={symbol} reloadKey={reloadKey} />
+          </section>
+        )}
 
         <section className={styles['analysis-section']}>
           <h3>Signals behind this analysis</h3>

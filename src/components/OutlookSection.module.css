@@ -1,0 +1,123 @@
+/* frontend/src/components/OutlookSection.module.css */
+.outlook h4 {
+  color: #E5E7EB;
+  font-size: 16px;
+  margin: 22px 0 10px;
+}
+
+.intro,
+.note {
+  color: #6B7280;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+
+.note {
+  margin-top: 10px;
+}
+
+.muted {
+  color: #6B7280;
+  font-size: 13px;
+}
+
+.rangeLine {
+  color: #B0B9C6;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.rangeLine strong {
+  color: #F9FAFB;
+}
+
+.rangeLine a {
+  color: #A5B4FC;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 620px;
+  width: 100%;
+}
+
+.table caption {
+  caption-side: bottom;
+  color: #6B7280;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-top: 8px;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid #374151;
+  color: #D1D5DB;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: #9CA3AF;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.table tbody th {
+  color: #E5E7EB;
+  font-weight: 600;
+}
+
+.baseRow th,
+.baseRow td {
+  background-color: rgba(156, 163, 175, 0.08);
+}
+
+.selectedRow th,
+.selectedRow td {
+  background-color: rgba(99, 102, 241, 0.12);
+}
+
+.activeBadge {
+  background-color: rgba(99, 102, 241, 0.2);
+  border-radius: 999px;
+  color: #A5B4FC;
+  font-size: 11px;
+  font-weight: 700;
+  margin-left: 8px;
+  padding: 2px 8px;
+  text-transform: uppercase;
+}
+
+.significant {
+  color: #FBBF24 !important;
+  font-weight: 600;
+}
+
+.pValue {
+  color: #6B7280;
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.details {
+  margin-top: 12px;
+}
+
+.details summary {
+  color: #A5B4FC;
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 8px;
+}

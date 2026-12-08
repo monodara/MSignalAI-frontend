@@ -1,0 +1,45 @@
+/* frontend/src/components/ForecastSummary.module.css */
+.summary {
+  align-items: baseline;
+  color: #B0B9C6;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 4px 8px;
+  justify-content: center;
+  margin: 12px 0 0;
+}
+
+.summary strong {
+  color: #E5E7EB;
+}
+
+.error {
+  color: #F87171;
+}
+
+.legend {
+  align-items: center;
+  color: #9CA3AF;
+  display: inline-flex;
+  gap: 6px;
+  margin-right: 6px;
+}
+
+.dashed,
+.solid {
+  border-top: 2px solid #6366F1;
+  display: inline-block;
+  width: 18px;
+}
+
+.dashed {
+  border-top-style: dashed;
+}
+
+.note {
+  color: #6B7280;
+  flex-basis: 100%;
+  font-size: 12px;
+  text-align: center;
+}

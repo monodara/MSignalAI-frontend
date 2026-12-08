@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StockData, RSIData, BollingerBandData } from '../types';
-import { fetchRSIData, fetchBollingerBandData } from '../services/api';
+import { StockData, RSIData, BollingerBandData, ForecastResult } from '../types';
+import { fetchRSIData, fetchBollingerBandData, fetchForecast } from '../services/api';
+import { useForecastOverlay } from '../hooks/useForecastOverlay';
+import ForecastSummary from './ForecastSummary';
 import { useMACDChart } from '../hooks/useMACDChart';
 import { useRSIChart } from '../hooks/useRSIChart';
 import { useBollingerBandsChart } from '../hooks/useBollingerBandsChart';
@@ -40,6 +42,43 @@ const StockChart: React.FC<StockChartProps> = ({
   const [bollingerBandData, setBollingerBandData] = useState<BollingerBandData | null>(null);
   const [bollingerLoading, setBollingerLoading] = useState<boolean>(false);
   const [bollingerError, setBollingerError] = useState<string | null>(null);
+  const [showForecast, setShowForecast] = useState(false);
+  const [forecast, setForecast] = useState<ForecastResult | null>(null);
+  const [forecastLoading, setForecastLoading] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
+  const forecastAvailable = interval === '1day';
+
+  // The 5-day range is built from daily bars only.
+  useEffect(() => {
+    if (!showForecast || !forecastAvailable || !selectedSymbol) {
+      setForecast(null);
+      setForecastError(null);
+      return;
+    }
+    let cancelled = false;
+    setForecastLoading(true);
+    setForecastError(null);
+    fetchForecast(selectedSymbol)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.status === 'success') {
+          setForecast(result);
+        } else {
+          setForecast(null);
+          setForecastError('Not enough daily history to estimate a range for this stock.');
+        }
+      })
+      .catch((err) => {
+        console.error('Error fetching forecast:', err);
+        if (!cancelled) setForecastError('Failed to load the 5-day range. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setForecastLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showForecast, forecastAvailable, selectedSymbol]);
 
   useEffect(() => {
     if (showRSI && selectedSymbol && interval) {
@@ -118,6 +157,13 @@ const StockChart: React.FC<StockChartProps> = ({
     mainSeries: candlestickSeriesRef.current, // Pass candlestickSeriesRef.current as mainSeries
   });
 
+  const lastBarDate = stockData?.values.length ? stockData.values[stockData.values.length - 1].datetime : null;
+  useForecastOverlay({
+    chart: mainChartRef.current,
+    forecast: showForecast && forecastAvailable ? forecast : null,
+    lastBarDate,
+  });
+
   const bandwidthChartRef = useBandwidthChart({
     containerRef: bandwidthChartContainerRef,
     bandwidthData: bollingerBandData?.bandwidth_data || null,
@@ -140,6 +186,15 @@ const StockChart: React.FC<StockChartProps> = ({
         ))}
         <button className={`${headerStyles['time-interval-button']} ${showBB ? headerStyles.active : ''}`} onClick={() => setShowBB(!showBB)}>Bollinger Band</button>
         <button className={`${headerStyles['time-interval-button']} ${showBandwidth ? headerStyles.active : ''}`} onClick={() => setShowBandwidth(!showBandwidth)}>Bandwidth</button>
+        <button
+          className={`${headerStyles['time-interval-button']} ${showForecast && forecastAvailable ? headerStyles.active : ''}`}
+          onClick={() => setShowForecast(!showForecast)}
+          disabled={!forecastAvailable}
+          aria-pressed={showForecast && forecastAvailable}
+          title={forecastAvailable ? 'Expected range for the next 5 trading days' : 'Available on the 1day interval'}
+        >
+          5-day range
+        </button>
       </div>
 
       {loading && <p className="loading-message">Loading stock data...</p>}
@@ -148,6 +203,9 @@ const StockChart: React.FC<StockChartProps> = ({
       {bollingerError && <p className="error-message">{bollingerError}</p>}
 
       <div ref={mainChartContainerRef} style={{ width: '100%' }} />
+      {showForecast && forecastAvailable && (
+        <ForecastSummary forecast={forecast} loading={forecastLoading} error={forecastError} />
+      )}
       {showBandwidth && <div ref={bandwidthChartContainerRef} style={{ width: '100%', height: '150px', marginTop: '20px' }} />}
 
       <div className={styles['time-interval-buttons']} style={{ marginTop: '20px' }}>
