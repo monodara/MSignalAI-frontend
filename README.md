@@ -33,6 +33,10 @@ This repository is the React frontend. The API lives in
 | --- | --- |
 | ![News page](docs/screenshots/news.png) | ![Watchlist](docs/screenshots/watchlist.png) |
 
+| 5-day expected range on the chart |
+| --- |
+| ![5-day range cone](docs/screenshots/chart_range.png) |
+
 More: [fundamentals page](docs/screenshots/fundamentals.png).
 
 ## How it works
