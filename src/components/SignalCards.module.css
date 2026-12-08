@@ -1,0 +1,117 @@
+/* frontend/src/components/SignalCards.module.css */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  text-align: left;
+}
+
+.card {
+  background-color: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  padding: 16px 18px;
+}
+
+/* Selectors are doubled up (.card .x) so they win over the generic `.analysis-section h4/ul/li`
+   rules of the page that hosts the cards. */
+.card .cardTitle {
+  margin: 0 0 12px;
+  color: #E5E7EB;
+  font-size: 16px;
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(55, 65, 81, 0.6);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowName {
+  color: #9CA3AF;
+  font-size: 14px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.badge {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  padding: 3px 10px;
+}
+
+.dot {
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.positive {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+}
+
+.negative {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+}
+
+.caution {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #FBBF24;
+}
+
+.neutral {
+  background-color: rgba(99, 102, 241, 0.15);
+  color: #A5B4FC;
+}
+
+.unknown {
+  background-color: rgba(156, 163, 175, 0.15);
+  color: #9CA3AF;
+}
+
+.muted {
+  color: #6B7280;
+  font-size: 13px;
+}
+
+.headlines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.card .headlines ul {
+  color: #B0B9C6;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.card .headlines li {
+  color: #B0B9C6;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}

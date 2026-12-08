@@ -350,40 +350,32 @@ export interface FundamentalData {
   last_updated: string;
 }
 
-// Technical State (example structure, needs to be refined based on actual data)
+// Technical State, as computed by the backend rules (technical_state_rules.py)
 export interface TechnicalState {
-  trend: string;
-  momentum: string;
-  market: string;
-  macd: {
-    above_zero: boolean;
-    histogram: string;
-    divergence: string;
-  };
-  rsi: {
-    value: number;
-    above_50: boolean;
-    overbought: boolean;
-  };
-  bollinger: {
-    position: string;
-    squeeze: boolean;
-  };
+  overall_trend: string; // uptrend | downtrend | sideways | unknown
+  momentum_assessment: string; // strong_bullish | moderate_bullish | strong_bearish | moderate_bearish | neutral | mixed | unknown
+  volatility_assessment: string; // low | moderate | high | expanding | unknown
+  macd_status: string; // e.g. bullish_above_zero, bearish_crossover_below_zero
+  rsi_status: string; // overbought | oversold | neutral | ...
+  bollinger_status: string; // squeezing | walking_upper_band | walking_lower_band | contracting | expanding | normal | ...
+  divergences: string[]; // e.g. bullish_macd_divergence, bearish_rsi_divergence
 }
 
-// News State (example structure, needs to be refined based on actual data)
+// News State, as computed by the backend rules (news_state_rules.py)
 export interface NewsState {
-  sentiment: string;
-  recent_events: string[];
+  overall_sentiment: string; // positive | neutral | negative
+  significant_headlines: string[];
+  overall_impact: string; // low | medium | high | unknown
 }
 
-// Combined Stock State for AI Agent
+// Combined Stock State used as the input of the AI analysis
 export interface StockState {
   symbol: string;
   timeframe: string;
   technical_state: TechnicalState;
   fundamental_state: FundamentalState; // Reusing existing FundamentalState
   news_state: NewsState;
+  generated_at?: string;
 }
 
 // AI Agent Analysis Output
@@ -392,5 +384,12 @@ export interface AgentAnalysis {
   technical_summary: string;
   fundamental_summary: string;
   risk_factors: string[];
+  generated_at?: string; // ISO timestamp of when the analysis was generated (analyses are cached for up to 1 hour)
+}
+
+// Chat
+export interface ChatHistoryItem {
+  sender: 'user' | 'ai';
+  text: string;
 }
 

@@ -5,6 +5,7 @@ import Header from './Header';
 import SearchBar from './SearchBar'; // Import SearchBar
 import { useStockSearch } from '../hooks/useStockSearch';
 import ErrorDisplay from './ErrorDisplay';
+import Disclaimer from './Disclaimer';
 import appStyles from '../App.module.css'; // Import App.module.css for global styles
 
 // Removed LayoutProps interface
@@ -45,6 +46,7 @@ const Layout: React.FC = () => { // Removed setShowAIDialog from props
         {searchError && <ErrorDisplay message={searchError} />}
         <Outlet /> {/* This is where child routes will be rendered */}
       </div>
+      <Disclaimer variant="footer" />
     </>
   );
 };

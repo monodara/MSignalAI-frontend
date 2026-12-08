@@ -1,6 +1,6 @@
 // frontend/src/services/api.ts
 import axios from 'axios';
-import { StockData, SearchResult, MarketETF, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis } from '../types';
+import { StockData, SearchResult, MarketETF, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis, StockState, ChatHistoryItem } from '../types';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
@@ -156,12 +156,25 @@ export const fetchAgentAnalysis = async (symbol: string, timeframe: string = "1d
   }
 };
 
-export const sendChatMessage = async (userMessage: string, session_id: string): Promise<string> => {
+export const fetchStockState = async (symbol: string, timeframe: string = "1day"): Promise<StockState> => {
+  return await apiCall<StockState>(`/stock/${symbol}/state`, { timeframe });
+};
+
+// Chat requests can involve several tool calls plus a possible cold start, so allow more time.
+const CHAT_TIMEOUT_MS = 120000;
+
+export const sendChatMessage = async (
+  userMessage: string,
+  session_id: string,
+  history: ChatHistoryItem[] = []
+): Promise<string> => {
   try {
+    // `history` lets the server restore the conversation if it lost its in-memory session
+    // (e.g. after the Cloud Run instance scaled to zero).
     const response = await axios.post<{ response: string }>(
       `${API_BASE_URL}/chat/send_message`,
-      { user_message: userMessage, session_id },
-      { timeout: REQUEST_TIMEOUT_MS }
+      { user_message: userMessage, session_id, history },
+      { timeout: CHAT_TIMEOUT_MS }
     );
     return response.data.response;
   } catch (err) {
