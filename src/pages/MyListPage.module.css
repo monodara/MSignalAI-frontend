@@ -1,50 +1,192 @@
-/* My List Page Styles */
-.my-list-container {
-  margin-top: 0px;
-  /* Increased margin */
-  background-color: #1F2937;
-  padding: 20px 50px;
-  /* Increased padding */
-  border-radius: 8px;
+/* frontend/src/pages/MyListPage.module.css */
+.page {
+  color: #E5E7EB;
+  margin: 25px auto 0;
+  max-width: 1000px;
   text-align: left;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  /* Subtle shadow */
 }
 
-.my-list-list h2 {
-  color: #E5E7EB;
-  margin-bottom: 20px;
-  /* Increased margin */
-  font-size: 24px;
+.my-list-title {
+  font-size: 22px;
+  margin: 0;
+}
+
+.meta {
+  color: #6B7280;
+  font-size: 13px;
+  margin: 6px 0 16px;
+}
+
+.empty {
+  background-color: #1F2937;
+  border-radius: 8px;
+  color: #9CA3AF;
+  padding: 24px;
   text-align: center;
 }
 
+.empty p {
+  margin: 4px 0;
+}
+
+.empty a {
+  color: #A5B4FC;
+}
+
 .stock-list {
+  background-color: #1F2937;
+  border: 1px solid #374151;
+  border-radius: 10px;
   list-style: none;
-  padding: 0;
+  margin: 0;
+  padding: 0 20px;
 }
 
 .stock-list-item {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px 0;
-  /* Adjusted padding */
   border-bottom: 1px solid #374151;
+  display: grid;
+  gap: 12px 20px;
+  grid-template-columns: minmax(90px, 1fr) minmax(150px, 1.4fr) 130px minmax(150px, 1.2fr) auto;
+  padding: 14px 0;
 }
 
 .stock-list-item:last-child {
   border-bottom: none;
 }
 
-.stock-list-item span {
-  font-size: 19px;
-  /* Slightly larger font */
-  font-weight: bold;
-  color: #E5E7EB;
+.symbolCell {
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
 }
 
-.stock-list-item .actions button {
-  margin-left: 12px;
-  /* Adjusted margin */
+.symbolCell:hover .symbol,
+.symbolCell:focus-visible .symbol {
+  color: #A5B4FC;
+}
+
+.symbol {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.exchange {
+  color: #6B7280;
+  font-size: 12px;
+}
+
+.priceCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.price {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.change {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.up {
+  color: #10B981;
+}
+
+.down {
+  color: #EF4444;
+}
+
+.flat {
+  color: #9CA3AF;
+}
+
+.muted {
+  color: #6B7280;
+  font-size: 12px;
+}
+
+.skeleton {
+  background-color: #273244;
+  border-radius: 4px;
+  display: inline-block;
+  height: 36px;
+  width: 120px;
+}
+
+.sparkCell {
+  min-height: 36px;
+}
+
+.aiCell a {
+  text-decoration: none;
+}
+
+.aiLink {
+  display: flex;
+  flex-direction: column;
+}
+
+.bias {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bullish {
+  color: #10B981;
+}
+
+.bearish {
+  color: #EF4444;
+}
+
+.neutral {
+  color: #F59E0B;
+}
+
+.analyzeLink {
+  color: #A5B4FC;
+  font-size: 14px;
+}
+
+.analyzeLink:hover {
+  text-decoration: underline !important;
+}
+
+.removeButton {
+  background-color: transparent;
+  border: 1px solid #4B5563;
+  border-radius: 6px;
+  color: #D1D5DB;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+.removeButton:hover,
+.removeButton:focus-visible {
+  border-color: #EF4444;
+  color: #F87171;
+}
+
+@media (max-width: 760px) {
+  .stock-list-item {
+    grid-template-columns: 1fr auto;
+  }
+
+  .sparkCell {
+    display: none;
+  }
+
+  .aiCell {
+    grid-column: 1 / 2;
+  }
+
+  .removeButton {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }

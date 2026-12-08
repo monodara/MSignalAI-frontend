@@ -152,8 +152,8 @@ export interface PriceRelevance {
 
 export interface Event {
   id: string;
-  timestamp: string;
-  type: "earnings" | "company_event" | "macro" | "sector" | "sentiment" | "unknown";
+  timestamp: string | null; // publication time of the source article, if known
+  type: "earnings" | "company_event" | "macro" | "sector" | "regulatory" | "sentiment" | "unknown";
   headline: string;
   summary: string;
   sentiment: "positive" | "neutral" | "negative" | "unknown";
@@ -397,6 +397,11 @@ export interface AgentAnalysis {
   fundamental_summary: string;
   risk_factors: string[];
   generated_at?: string; // ISO timestamp of when the analysis was generated (analyses are cached for up to 1 hour)
+}
+
+export interface CachedAnalysisSummary {
+  overall_bias: AgentAnalysis['overall_bias'];
+  generated_at?: string;
 }
 
 // Chat

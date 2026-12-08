@@ -1,6 +1,6 @@
 // frontend/src/services/api.ts
 import axios from 'axios';
-import { StockData, SearchResult, MarketETF, Quote, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis, StockState, ChatHistoryItem } from '../types';
+import { StockData, SearchResult, MarketETF, Quote, CachedAnalysisSummary, MACDData, RSIData, BollingerBandData, StockDataPoint, Event, FundamentalData, AgentAnalysis, StockState, ChatHistoryItem } from '../types';
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000';
 
@@ -83,6 +83,18 @@ export const fetchMarketETFs = async (): Promise<MarketETF[]> => {
 
 export const fetchQuote = async (symbol: string): Promise<Quote> => {
   return await apiCall<Quote>(`/stock/${symbol}/quote`);
+};
+
+/** AI analyses that are still cached on the server. Never triggers a new (paid) model call. */
+export const fetchCachedAnalyses = async (
+  symbols: string[],
+  timeframe: string = '1day'
+): Promise<Record<string, CachedAnalysisSummary>> => {
+  if (symbols.length === 0) return {};
+  return await apiCall<Record<string, CachedAnalysisSummary>>('/agent/cached_analysis', {
+    symbols: symbols.join(','),
+    timeframe,
+  });
 };
 
 export const fetchStockData = async (symbol: string, interval: string): Promise<StockData> => {
