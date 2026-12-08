@@ -8,9 +8,7 @@ import ErrorDisplay from './ErrorDisplay';
 import Disclaimer from './Disclaimer';
 import appStyles from '../App.module.css'; // Import App.module.css for global styles
 
-// Removed LayoutProps interface
-
-const Layout: React.FC = () => { // Removed setShowAIDialog from props
+const Layout: React.FC = () => {
   const navigate = useNavigate();
   const {
     searchTerm,
@@ -32,7 +30,6 @@ const Layout: React.FC = () => { // Removed setShowAIDialog from props
       <Header
         title="MSignalAI"
         slogan="AI Interpreting Momentum, Cycles, and Risks"
-      // Removed setShowAIDialog from Header props
       >
         <SearchBar
           searchTerm={searchTerm}

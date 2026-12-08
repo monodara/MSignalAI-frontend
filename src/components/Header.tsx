@@ -6,16 +6,11 @@ import styles from './Header.module.css'; // Import as CSS module
 interface HeaderProps {
   title: string;
   slogan: string;
-  children?: ReactNode; // Allow any children to be passed
-  // Removed setShowAIDialog from props
+  /** Rendered on the left side of the header (the search bar). */
+  children?: ReactNode;
 }
 
-const Header: React.FC<HeaderProps> = ({
-  title,
-  slogan,
-  children, // Destructure children prop
-  // Removed setShowAIDialog from destructuring
-}) => {
+const Header: React.FC<HeaderProps> = ({ title, slogan, children }) => {
   const navigate = useNavigate();
 
   const handleAskMeClick = () => {

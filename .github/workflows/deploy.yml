@@ -36,6 +36,11 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      - name: Unit tests
+        run: npm test -- --watchAll=false
+        env:
+          CI: true
+
       - name: Build React app
         run: npm run build
 
