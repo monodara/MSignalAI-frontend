@@ -95,27 +95,13 @@ flowchart LR
 
 ## Tech stack
 
-| Frontend (this repo) | Backend |
+| Frontend (this repo) |[Backend](https://github.com/monodara/MSignalAI-backend) |
 | --- | --- |
 | React 19, TypeScript, React Router 7 | FastAPI, Pydantic, Python 3.11 |
 | Lightweight Charts | pandas, NumPy, SciPy |
 | Axios, React Markdown | Google Gemini (google-genai), LangChain, LangGraph |
 | CSS Modules | Redis (optional), SQLite |
 | Jest, GitHub Actions, GitHub Pages | pytest, ruff, Docker, Cloud Run, Cloud Build |
-
-## Engineering notes
-
-- **Cost.** The backend runs on Cloud Run with `min-instances=0`, so it costs nothing when idle.
-  The first request after an idle period waits for a cold start; the frontend warms the backend up
-  on load, retries cold-start failures once and tells the user what is happening.
-- **Free-tier quotas.** `gemini-3-flash-preview` allows only 20 free requests a day, so it is
-  reserved for the analysis, which is cached for an hour. Everything else uses `gemini-2.5-flash`,
-  and the analysis falls back to it when the daily quota is used up. The watchlist only reads cached
-  analyses and never triggers a model call.
-- **Fewer provider calls.** Concurrent requests for the same prices, news or stock state share a
-  single computation, so the three indicators make one price request instead of three.
-- **Resilience.** If Redis is unreachable the backend switches to an in-memory cache. Transient Gemini
-  errors are retried with backoff; daily quota errors are not.
 
 ## Running locally
 
