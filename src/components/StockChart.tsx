@@ -162,6 +162,7 @@ const StockChart: React.FC<StockChartProps> = ({
     chart: mainChartRef.current,
     forecast: showForecast && forecastAvailable ? forecast : null,
     lastBarDate,
+    barCount: stockData?.values.length ?? 0,
   });
 
   const bandwidthChartRef = useBandwidthChart({

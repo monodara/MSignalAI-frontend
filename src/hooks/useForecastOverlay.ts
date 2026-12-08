@@ -8,7 +8,12 @@ interface UseForecastOverlayProps {
   forecast: ForecastResult | null;
   /** Date of the last candle; the cone starts at its close. */
   lastBarDate: string | null;
+  /** Number of candles on the chart, used to zoom in on the recent bars and the cone. */
+  barCount: number;
 }
+
+// Bars shown before the cone when it is switched on; with more, a 5-day cone is hard to see.
+const ZOOM_BARS = 90;
 
 const toTime = (date: string): Time => (new Date(date).getTime() / 1000) as Time;
 
@@ -19,7 +24,7 @@ const CONE_COLOR = '#6366F1';
  * 80% range dashed, 50% range solid. Lightweight Charts v4 has no band fill, so the ranges are
  * outlined rather than shaded.
  */
-export const useForecastOverlay = ({ chart, forecast, lastBarDate }: UseForecastOverlayProps) => {
+export const useForecastOverlay = ({ chart, forecast, lastBarDate, barCount }: UseForecastOverlayProps) => {
   const seriesRef = useRef<ISeriesApi<'Line'>[]>([]);
 
   useEffect(() => {
@@ -63,9 +68,13 @@ export const useForecastOverlay = ({ chart, forecast, lastBarDate }: UseForecast
       return series;
     });
 
-    // Scroll so the newest point, now the end of the cone, is at the right edge.
-    chart.timeScale().scrollToRealTime();
+    // Zoom in on the recent bars, with the cone and a small margin at the right edge.
+    const coneBars = forecast.bands.length;
+    chart.timeScale().setVisibleLogicalRange({
+      from: Math.max(0, barCount - ZOOM_BARS),
+      to: barCount - 1 + coneBars + 2,
+    });
 
     return removeSeries;
-  }, [chart, forecast, lastBarDate]);
+  }, [chart, forecast, lastBarDate, barCount]);
 };
