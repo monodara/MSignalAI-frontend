@@ -33,11 +33,8 @@ This repository is the React frontend. The API lives in
 | --- | --- |
 | ![News page](docs/screenshots/news.png) | ![Watchlist](docs/screenshots/watchlist.png) |
 
-| 5-day expected range on the chart |
-| --- |
-| ![5-day range cone](docs/screenshots/chart_range.png) |
-
-More: [fundamentals page](docs/screenshots/fundamentals.png).
+More: [fundamentals page](docs/screenshots/fundamentals.png). The 5-day range is shown
+[below](#5-day-range-and-signal-history).
 
 ## How it works
 
@@ -107,6 +104,58 @@ flowchart LR
 - **Watchlist:** saved in the browser, with prices, change and the latest cached AI bias.
 - **AI chat:** suggested questions, conversation kept across refreshes, clickable tickers.
 
+## 5-day range and signal history
+
+Two forward-looking views, built from about two years (500 bars) of daily prices. Both describe how
+the stock has behaved and how reliable that description has been. Neither is a price target.
+
+![5-day range cone on the chart](docs/screenshots/chart_range.png)
+
+### Expected range (chart toggle "5-day range")
+
+For each of the next 5 trading days the chart shows a 50% range (solid) and an 80% range (dashed),
+starting at the last close. Three models produce ranges:
+
+| Model | How it estimates the range |
+| --- | --- |
+| Random walk | Constant volatility from the last 250 daily returns |
+| EWMA volatility | RiskMetrics exponentially weighted volatility (λ = 0.94), reacts to recent swings |
+| ARIMA | ARIMA(p,1,q) on log prices, order picked by AIC; the benchmark |
+
+**How the model is chosen.** Every model is backtested walk-forward: on each of about 245 past days
+it only sees earlier prices, and its 5-day range is checked against the actual close 5 days later.
+The models are compared on coverage (did the price land inside the 50% / 80% range?) and on the 80%
+interval score, which penalizes both wide ranges and misses. The best-scoring model draws the live
+range; ARIMA is refitted on the latest 250 bars first, so its range reflects current volatility.
+
+**What the page reports.** The range, the full model comparison, and the coverage of the chosen
+model, e.g. *"80% range held 73% of the time (~49 independent windows)"*. Consecutive 5-day windows
+overlap, so only about 49 of the ~245 checks are independent.
+
+### What happened after similar signals (analysis page)
+
+For 15 signal types (MACD crossovers and zero crosses, MACD and RSI divergences, RSI overbought /
+oversold, Bollinger squeezes, band walks and band breaks), the page shows how often the price rose
+over the next 5 trading days after past occurrences, and the median and middle half of those returns.
+Each row is compared with the same numbers for *any* day, the base rate, using a binomial test.
+
+- **No look-ahead.** Each event is dated on the first day it could have been known. MACD divergences
+  need 5 more bars to confirm the price extreme, so they count 5 bars later. RSI divergences are found
+  by replaying the detector on the history as it stood each day.
+- **Small samples are explicit.** Every row shows its number of occurrences. Signals with fewer than 8
+  are not evaluated, and differences with p ≥ 0.05 are labelled "not significant". With two years of
+  data, that is the usual result, and the page says so.
+- **AI reading.** Both results are passed to the AI analysis, which adds a short outlook paragraph. It
+  is instructed to quote sample sizes and significance and never to turn the numbers into a target or
+  a recommendation.
+
+### Why not price prediction (ARIMA / Prophet forecasts)?
+
+A point forecast of the price over 5 days is close to "today's close" for almost every stock, and
+Prophet's seasonal components need several years of data. Volatility, on the other hand, is fairly
+predictable, so the project forecasts the **range** and uses ARIMA as a benchmark in the backtest
+rather than as a price oracle.
+
 ## Tech stack
 
 | Frontend (this repo) |[Backend](https://github.com/monodara/MSignalAI-backend) |
@@ -146,12 +195,12 @@ SPA fallback and deep links such as `/stock/NVDA` would otherwise return GitHub'
 
 ```
 src/
-├── components/   # Reusable UI (header, charts, signal cards, disclaimer, toast)
+├── components/   # Reusable UI (header, charts, signal cards, outlook section, disclaimer, toast)
 ├── context/      # React context for market ETF data
-├── hooks/        # Chart and data hooks (main chart, MACD, stock search)
+├── hooks/        # Chart and data hooks (main chart, MACD, 5-day range cone, stock search)
 ├── pages/        # One component per route
 ├── services/     # api.ts: all backend calls, timeouts and cold-start retry
-├── utils/        # Formatting, signal labels, local storage (with unit tests)
+├── utils/        # Formatting, signal and outlook labels, local storage (with unit tests)
 ├── types.ts      # Shared TypeScript types
 └── App.tsx       # Routes
 ```
@@ -163,3 +212,6 @@ src/
 - The watchlist and chat history are stored in the browser only.
 - Chat memory on the server is in-process. The client sends recent history so a conversation
   survives a backend restart, but long conversations are trimmed.
+- The 5-day ranges assume normally distributed returns. Stock returns have fatter tails, so an 80%
+  range can hold less than 80% of the time; the backtest coverage shows by how much.
+- Range dates skip weekends but not exchange holidays.
