@@ -47,7 +47,7 @@ const AIChatPage: React.FC = () => {
   });
   const [userMessage, setUserMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   // Used to ignore replies that arrive after the user started a new chat.
   const sessionIdRef = useRef<string>(sessionId);
 
@@ -56,9 +56,11 @@ const AIChatPage: React.FC = () => {
     saveChat({ sessionId, messages });
   }, [sessionId, messages]);
 
-  // Scroll to the bottom of the chat history
+  // Scroll the message list (not the window) to the latest message. scrollIntoView also scrolled
+  // the page, which pushed the chat header under the sticky site header.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const content = contentRef.current;
+    if (content) content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
   }, [messages, isLoading]);
 
   const sendMessage = async (rawText: string) => {
@@ -126,7 +128,7 @@ const AIChatPage: React.FC = () => {
         <div className={styles.disclaimer}>
           <Disclaimer variant="banner" />
         </div>
-        <div className={styles.content}>
+        <div className={styles.content} ref={contentRef}>
           <div className={styles.messages} aria-live="polite">
             {messages.map((msg, index) => (
               <div key={index} className={`${styles.message} ${styles[msg.sender]}`}>
@@ -155,7 +157,6 @@ const AIChatPage: React.FC = () => {
                 <span className={styles.loadingDots}>. . .</span>
               </div>
             )}
-            <div ref={messagesEndRef} />
           </div>
         </div>
         <div className={styles.footer}>

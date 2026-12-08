@@ -45,6 +45,15 @@ const BIAS_LABELS: Record<string, string> = {
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+// Tavily does not always return a domain, so fall back to the hostname of the article URL.
+const sourceHost = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'Source';
+  }
+};
+
 const eventTime = (event: Event): number => {
   const raw = event.timestamp || event.raw_sources?.[0]?.published_at;
   const time = raw ? new Date(raw).getTime() : NaN;
@@ -241,7 +250,7 @@ const StockNewsPage: React.FC = () => {
                       <div className={styles.source}>
                         {source?.url ? (
                           <a href={source.url} target="_blank" rel="noopener noreferrer">
-                            {source.source || 'Source'}
+                            {source.source || sourceHost(source.url)}
                           </a>
                         ) : (
                           <span>Source unavailable</span>
