@@ -44,6 +44,12 @@ jobs:
       - name: Build React app
         run: npm run build
 
+      # GitHub Pages has no SPA fallback, so opening a deep link such as /stock/NVDA directly
+      # returned GitHub's 404 page. Pages serves 404.html for unknown paths; making it the app
+      # lets React Router handle the route.
+      - name: Add SPA fallback
+        run: cp build/index.html build/404.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
