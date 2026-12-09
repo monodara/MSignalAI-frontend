@@ -2,7 +2,7 @@
 import React from 'react';
 import { ForecastResult } from '../types';
 import { formatDate, formatPrice } from '../utils/format';
-import { MODEL_LABELS, formatShare } from '../utils/outlook';
+import { formatShare, modelLabel, selectedVariantStats } from '../utils/outlook';
 import styles from './ForecastSummary.module.css';
 
 interface ForecastSummaryProps {
@@ -18,7 +18,7 @@ const ForecastSummary: React.FC<ForecastSummaryProps> = ({ forecast, loading, er
   if (!forecast || forecast.status !== 'success' || !forecast.bands?.length || !forecast.model || !forecast.backtest) return null;
 
   const last = forecast.bands[forecast.bands.length - 1];
-  const stats = forecast.backtest.models[forecast.model];
+  const stats = selectedVariantStats(forecast);
 
   return (
     <p className={styles.summary}>
@@ -31,7 +31,7 @@ const ForecastSummary: React.FC<ForecastSummaryProps> = ({ forecast, loading, er
           · held {formatShare(stats.coverage_80)} of the time in backtest (~{forecast.backtest.independent_windows} independent windows)
         </span>
       )}
-      <span>· {MODEL_LABELS[forecast.model]} model</span>
+      <span>· {modelLabel(forecast)} model</span>
       <span className={styles.note}>A statistical range, not a price target. Dates skip weekends but not exchange holidays.</span>
     </p>
   );

@@ -1,5 +1,5 @@
 // frontend/src/utils/outlook.ts
-import { RangeModel } from '../types';
+import { ForecastResult, RangeModel } from '../types';
 
 export const MODEL_LABELS: Record<RangeModel, string> = {
   random_walk: 'Random walk',
@@ -21,8 +21,20 @@ export const formatShare = (share?: number | null): string => {
   return `${Math.round(share * 100)}%`;
 };
 
-export const isSignificant = (pValue?: number | null): boolean =>
-  pValue !== undefined && pValue !== null && pValue < 0.05;
+/** Pass the q-value (the p-value adjusted for testing many signals at once). */
+export const isSignificant = (qValue?: number | null): boolean =>
+  qValue !== undefined && qValue !== null && qValue < 0.05;
+
+/** Backtest numbers of the variant that draws the live range. */
+export const selectedVariantStats = (forecast: ForecastResult) => {
+  if (!forecast.model || !forecast.backtest) return undefined;
+  return forecast.backtest.models[forecast.model]?.[forecast.variant ?? 'normal'];
+};
+
+export const modelLabel = (forecast: ForecastResult): string => {
+  if (!forecast.model) return '';
+  return `${MODEL_LABELS[forecast.model]}${forecast.variant === 'calibrated' ? ' (calibrated)' : ''}`;
+};
 
 /** Percent distance of a price from a reference, e.g. (94, 100) -> "−6.0%". */
 export const formatPctFrom = (price: number, reference: number): string => {

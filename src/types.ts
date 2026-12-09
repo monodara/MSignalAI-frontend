@@ -412,11 +412,19 @@ export interface ForecastBand {
   p90: number;
 }
 
-export interface BacktestModelStats {
+export interface BacktestVariantStats {
   coverage_50: number;
   coverage_80: number;
   width_80_pct: number;
   interval_score: number;
+}
+
+// "normal": ranges from normal quantiles; "calibrated": from the model's own past errors.
+export type RangeVariant = 'normal' | 'calibrated';
+
+export interface BacktestModelStats {
+  normal: BacktestVariantStats;
+  calibrated: BacktestVariantStats;
   order?: number[]; // ARIMA (p, d, q)
 }
 
@@ -427,10 +435,12 @@ export interface ForecastResult {
   as_of?: string;
   last_close?: number;
   model?: RangeModel;
+  variant?: RangeVariant;
   bands?: ForecastBand[];
   backtest?: {
     origins: number;
     independent_windows: number;
+    calibration_min_errors?: number;
     models: Partial<Record<RangeModel, BacktestModelStats>>;
   };
 }
@@ -452,6 +462,7 @@ export interface SignalStatRow extends Partial<ReturnStats> {
   n: number;
   too_few?: boolean;
   p_value?: number;
+  q_value?: number; // p-value adjusted for testing many signals (Benjamini-Hochberg)
 }
 
 export interface SignalStatsResult {

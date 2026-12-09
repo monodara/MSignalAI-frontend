@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchForecast, fetchSignalStats } from '../services/api';
-import { ForecastResult, RangeModel, SignalStatRow, SignalStatsResult } from '../types';
+import { ForecastResult, RangeModel, RangeVariant, SignalStatRow, SignalStatsResult } from '../types';
 import { formatDate, formatPrice } from '../utils/format';
 import { MODEL_LABELS, formatLogReturn, formatPctFrom, formatShare, isSignificant } from '../utils/outlook';
 import styles from './OutlookSection.module.css';
@@ -15,6 +15,10 @@ interface OutlookSectionProps {
 type Loadable<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: T };
 
 const MODEL_ORDER: RangeModel[] = ['ewma', 'random_walk', 'arima'];
+const VARIANTS: { key: RangeVariant; label: string }[] = [
+  { key: 'normal', label: 'Normal' },
+  { key: 'calibrated', label: 'Calibrated' },
+];
 
 const SignalTable: React.FC<{ rows: SignalStatRow[]; base: SignalStatsResult['base'] }> = ({ rows, base }) => (
   <div className={styles.tableWrap}>
@@ -54,9 +58,11 @@ const SignalTable: React.FC<{ rows: SignalStatRow[]; base: SignalStatsResult['ba
                 <td>{formatShare(row.up_share)}</td>
                 <td>{formatLogReturn(row.median)}</td>
                 <td>{formatLogReturn(row.p25)} to {formatLogReturn(row.p75)}</td>
-                <td className={isSignificant(row.p_value) ? styles.significant : styles.muted}>
-                  {isSignificant(row.p_value) ? 'Different' : 'Not significant'}
-                  <span className={styles.pValue}>p = {row.p_value?.toFixed(2)}</span>
+                <td className={isSignificant(row.q_value ?? row.p_value) ? styles.significant : styles.muted}>
+                  {isSignificant(row.q_value ?? row.p_value) ? 'Different' : 'Not significant'}
+                  <span className={styles.pValue}>
+                    {row.q_value !== undefined ? `q = ${row.q_value.toFixed(2)} (p = ${row.p_value?.toFixed(2)})` : `p = ${row.p_value?.toFixed(2)}`}
+                  </span>
                 </td>
               </>
             )}
@@ -119,12 +125,14 @@ const OutlookSection: React.FC<OutlookSectionProps> = ({ symbol, reloadKey }) =>
             <table className={styles.table}>
               <caption>
                 Walk-forward backtest over {f.backtest.origins} days (about {f.backtest.independent_windows} independent
-                5-day windows). A good model's ranges hold close to 50% and 80% of the time while staying narrow; the
-                interval score combines both, lower is better.
+                5-day windows). Each model is scored with normal ranges and with ranges calibrated on its own past
+                errors, using only errors already known on each day. A good range holds close to 50% and 80% of the
+                time while staying narrow; the interval score combines both, lower is better. The best of the six is used.
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Model</th>
+                  <th scope="col">Ranges</th>
                   <th scope="col">50% range held</th>
                   <th scope="col">80% range held</th>
                   <th scope="col">Avg. 80% width</th>
@@ -132,21 +140,30 @@ const OutlookSection: React.FC<OutlookSectionProps> = ({ symbol, reloadKey }) =>
                 </tr>
               </thead>
               <tbody>
-                {MODEL_ORDER.filter((m) => f.backtest!.models[m]).map((m) => {
-                  const row = f.backtest!.models[m]!;
-                  return (
-                    <tr key={m} className={m === f.model ? styles.selectedRow : undefined}>
-                      <th scope="row">
-                        {MODEL_LABELS[m]}
-                        {m === 'arima' && row.order && <span className={styles.muted}> ({row.order.join(',')})</span>}
-                        {m === f.model && <span className={styles.activeBadge}>used</span>}
-                      </th>
-                      <td>{formatShare(row.coverage_50)}</td>
-                      <td>{formatShare(row.coverage_80)}</td>
-                      <td>±{(row.width_80_pct / 2).toFixed(1)}%</td>
-                      <td>{row.interval_score.toFixed(2)}</td>
-                    </tr>
-                  );
+                {MODEL_ORDER.filter((m) => f.backtest!.models[m]).flatMap((m) => {
+                  const model = f.backtest!.models[m]!;
+                  return VARIANTS.map(({ key, label }, i) => {
+                    const row = model[key];
+                    const used = m === f.model && key === (f.variant ?? 'normal');
+                    return (
+                      <tr key={`${m}-${key}`} className={used ? styles.selectedRow : undefined}>
+                        {i === 0 && (
+                          <th scope="rowgroup" rowSpan={VARIANTS.length}>
+                            {MODEL_LABELS[m]}
+                            {m === 'arima' && model.order && <span className={styles.muted}> ({model.order.join(',')})</span>}
+                          </th>
+                        )}
+                        <td>
+                          {label}
+                          {used && <span className={styles.activeBadge}>used</span>}
+                        </td>
+                        <td>{formatShare(row.coverage_50)}</td>
+                        <td>{formatShare(row.coverage_80)}</td>
+                        <td>±{(row.width_80_pct / 2).toFixed(1)}%</td>
+                        <td>{row.interval_score.toFixed(2)}</td>
+                      </tr>
+                    );
+                  });
                 })}
               </tbody>
             </table>
@@ -173,8 +190,9 @@ const OutlookSection: React.FC<OutlookSectionProps> = ({ symbol, reloadKey }) =>
           <p className={styles.note}>
             Each signal is counted on the first day it could have been known. Signals with fewer than{' '}
             {s.min_occurrences} occurrences are not evaluated. “Not significant” means the share of rises is
-            not reliably different from any random day (binomial test, p ≥ 0.05). With samples this small,
-            that is the usual result.
+            not reliably different from any random day (binomial test). Because {s.signals?.length} signals are
+            tested at once, p-values are adjusted with Benjamini–Hochberg; a difference counts only if the
+            adjusted q-value is below 0.05. With samples this small, “not significant” is the usual result.
           </p>
         </>
       )}

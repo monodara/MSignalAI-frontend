@@ -1,13 +1,59 @@
 // frontend/src/pages/StockFundamentalPage.tsx
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { fetchFundamentalData } from '../services/api';
 import { FundamentalData, CalculatedMetrics, FundamentalState, MetricItem } from '../types';
 import ErrorDisplay from '../components/ErrorDisplay';
-import SparklineChart from '../components/SparklineChart'; // New import
-import styles from './StockFundamentalPage.module.css'; // Import as CSS module
-import errorDisplayStyles from '../components/ErrorDisplay.module.css'; // Import error display styles
-import appStyles from '../App.module.css'; // Import App.module.css for global styles
+import QuarterlyBars from '../components/QuarterlyBars';
+import { describeTrend, formatMetricValue, stateKey } from '../utils/fundamentals';
+import { formatRelativeTime } from '../utils/time';
+import styles from './StockFundamentalPage.module.css';
+import appStyles from '../App.module.css';
+
+const STATE_ROWS: { key: keyof FundamentalState; label: string; hint: string }[] = [
+  { key: 'profitability', label: 'Profitability', hint: 'Margins and return on equity' },
+  { key: 'growth', label: 'Growth', hint: 'Revenue and EPS year over year' },
+  { key: 'cashflow', label: 'Cash flow', hint: 'Operating and free cash flow' },
+  { key: 'balanceSheet', label: 'Balance sheet', hint: 'Debt to equity and liquidity' },
+  { key: 'valuationContext', label: 'Valuation', hint: 'Price relative to earnings and sales' },
+];
+
+const METRIC_GROUPS: { title: string; keys: (keyof CalculatedMetrics)[] }[] = [
+  { title: 'Profitability', keys: ['grossProfitMargin', 'operatingProfitMargin', 'netProfitMargin', 'roe'] },
+  { title: 'Growth', keys: ['revenueGrowthYoY', 'revenueGrowthQoQ', 'epsGrowthYoY', 'epsGrowthQoQ'] },
+  { title: 'Cash flow', keys: ['operatingCashFlow', 'latestFcf', 'fcfTrend', 'fcfConsistentPositive'] },
+  { title: 'Financial health', keys: ['debtToEquity', 'currentRatio'] },
+];
+
+const STATUS_LABELS: Record<string, string> = { good: 'Good', neutral: 'Neutral', bad: 'Weak' };
+
+const MetricRow: React.FC<{ item: MetricItem }> = ({ item }) => {
+  const isBoolean = item.name === 'FCF Consistent Positive';
+  const value = isBoolean ? (item.status === 'good' ? 'Yes' : 'No') : formatMetricValue(item);
+  const trend = describeTrend(item.trend);
+  const status = item.status && STATUS_LABELS[item.status];
+  return (
+    <tr>
+      <th scope="row">{item.name.replace('FCF', 'Free cash flow').replace('Consistent Positive', 'positive every quarter')}</th>
+      <td className={styles.value}>{value ?? (trend ? '' : '—')}</td>
+      <td>
+        {trend && (
+          <span className={`${styles.trend} ${styles[`trend-${trend.tone}`]}`} title={trend.label}>
+            {trend.symbol} {trend.label}
+          </span>
+        )}
+      </td>
+      <td>
+        {status && (
+          <span className={styles.status}>
+            <span className={styles.dot} style={{ backgroundColor: item.color }} aria-hidden="true" />
+            {status}
+          </span>
+        )}
+      </td>
+    </tr>
+  );
+};
 
 const StockFundamentalPage: React.FC = () => {
   const { symbol } = useParams<{ symbol: string }>();
@@ -16,114 +62,115 @@ const StockFundamentalPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const getFundamentalData = async () => {
-      if (!symbol) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await fetchFundamentalData(symbol);
-        setFundamentalData(data);
-      } catch (err) {
+    if (!symbol) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    fetchFundamentalData(symbol)
+      .then((data) => {
+        if (!cancelled) setFundamentalData(data);
+      })
+      .catch((err) => {
         console.error('Error fetching fundamental data:', err);
-        setError('Failed to fetch fundamental data. Please try again.');
-      } finally {
-        setLoading(false);
-      }
+        if (!cancelled) setError('Failed to fetch fundamental data. Please try again.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
     };
-
-    getFundamentalData();
   }, [symbol]);
 
   if (!symbol) {
     return <div className={appStyles.App}><h2>No stock symbol provided.</h2></div>;
   }
 
-  // Helper function to render a single MetricItem
-  const renderMetricItem = (item: MetricItem) => {
-    return (
-      <p key={item.name}>
-        <strong>{item.name}:</strong> {item.value}
-        {item.trend && <span className={styles['metric-trend']}>{' '}{item.trend}</span>}
-        {item.status && item.color && (
-          <span className={styles['metric-status']} style={{ color: item.color }}>
-            {' '}●
-          </span>
-        )}
-      </p>
-    );
-  };
-
-  // Helper function to render calculated metrics
-  const renderCalculatedMetrics = (metrics: CalculatedMetrics) => {
-    return (
-      <div className={styles['metrics-container']}>
-        <h3>Calculated Metrics</h3>
-
-        <h4>Profitability</h4>
-        {metrics.grossProfitMargin && renderMetricItem(metrics.grossProfitMargin)}
-        {metrics.operatingProfitMargin && renderMetricItem(metrics.operatingProfitMargin)}
-        {metrics.netProfitMargin && renderMetricItem(metrics.netProfitMargin)}
-
-        <h4>Growth</h4>
-        {metrics.revenueGrowthYoY && renderMetricItem(metrics.revenueGrowthYoY)}
-        {metrics.epsGrowthYoY && renderMetricItem(metrics.epsGrowthYoY)}
-
-        <h4>Cash Flow</h4>
-        {metrics.latestFcf && renderMetricItem(metrics.latestFcf)}
-        {metrics.fcfTrend && renderMetricItem(metrics.fcfTrend)}
-
-        <h4>Financial Health</h4>
-        {metrics.debtToEquity && renderMetricItem(metrics.debtToEquity)}
-        {metrics.currentRatio && renderMetricItem(metrics.currentRatio)}
-      </div>
-    );
-  };
-
-  // Helper function to render fundamental state
-  const renderFundamentalState = (state: FundamentalState) => {
-    return (
-      <div className={styles['fundamental-state-container']}>
-        <h3>Fundamental State</h3>
-        <p><strong>Profitability:</strong> <span className={styles[`state-${state.profitability.status}`]}>{state.profitability.status}</span></p>
-        <p><strong>Growth:</strong> <span className={styles[`state-${state.growth.status}`]}>{state.growth.status}</span></p>
-        <p><strong>Cashflow:</strong> <span className={styles[`state-${state.cashflow.status}`]}>{state.cashflow.status}</span></p>
-        <p><strong>Balance Sheet:</strong> <span className={styles[`state-${state.balanceSheet.status}`]}>{state.balanceSheet.status}</span></p>
-        <p><strong>Valuation Context:</strong> <span className={styles[`state-${state.valuationContext.status}`]}>{state.valuationContext.status}</span></p>
-      </div>
-    );
-  };
+  const data = fundamentalData;
 
   return (
     <div className={appStyles.App}>
-      <h2>Fundamental Data for {symbol}</h2>
-      {loading && <p className={errorDisplayStyles['loading-message']}>Loading fundamental data...</p>}
-      {error && <ErrorDisplay message={error} />}
-
-      {fundamentalData && !loading && !error && (
-        <div className={styles['fundamental-data-content']}>
-          <p>Last Updated: {new Date(fundamentalData.last_updated).toLocaleString()}</p>
-
-          {renderFundamentalState(fundamentalData.fundamentalState)}
-          {renderCalculatedMetrics(fundamentalData.calculatedMetrics)}
-
-          <div className={styles['sparkline-section']}>
-            <h3>Historical Trends (Last 4-8 Quarters)</h3>
-            {fundamentalData.historicalRevenue && fundamentalData.historicalRevenue.length > 0 && (
-              <SparklineChart title="Revenue" data={fundamentalData.historicalRevenue} color="#4CAF50" />
-            )}
-            {fundamentalData.historicalEPS && fundamentalData.historicalEPS.length > 0 && (
-              <SparklineChart title="EPS" data={fundamentalData.historicalEPS} color="#2196F3" />
-            )}
-            {fundamentalData.historicalFreeCashFlow && fundamentalData.historicalFreeCashFlow.length > 0 && (
-              <SparklineChart title="Free Cash Flow" data={fundamentalData.historicalFreeCashFlow} color="#FF9800" />
-            )}
+      <div className={styles.page}>
+        <div className={styles.topBar}>
+          <h2>Fundamentals for {symbol}</h2>
+          <div className={styles.links}>
+            <Link to={`/stock/${symbol}`}>Chart</Link>
+            <Link to={`/stock/${symbol}/news`}>News</Link>
+            <Link to={`/stock/${symbol}/analysis`}>AI analysis</Link>
           </div>
         </div>
-      )}
+        <p className={styles.meta}>
+          From the last four quarterly statements (Financial Modeling Prep)
+          {data?.last_updated && <>, updated {formatRelativeTime(data.last_updated)}</>}.
+        </p>
 
-      {!fundamentalData && !loading && !error && (
-        <p className={errorDisplayStyles['loading-message']}>No fundamental data available for {symbol}.</p>
-      )}
+        {loading && (
+          <div className={styles.loading} role="status">
+            <span className={styles.spinner} aria-hidden="true" />
+            <span>Loading financial statements...</span>
+          </div>
+        )}
+        {error && <ErrorDisplay message={error} />}
+        {!data && !loading && !error && <div className={styles.empty}>No fundamental data available for {symbol}.</div>}
+
+        {data && !loading && !error && (
+          <>
+            <section aria-label="Fundamental state" className={styles.stateGrid}>
+              {STATE_ROWS.map(({ key, label, hint }) => {
+                const item = data.fundamentalState[key];
+                return (
+                  <div key={key} className={styles.stateCard}>
+                    <span className={styles.stateLabel}>{label}</span>
+                    <span className={`${styles.stateValue} ${styles[`state-${stateKey(item.status)}`] || ''}`}>
+                      {item.status.replace(/([a-z])([A-Z])/g, '$1 $2')}
+                    </span>
+                    <span className={styles.stateHint}>{hint}</span>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section className={styles.card}>
+              <h3>Quarterly trends</h3>
+              <div className={styles.barsGrid}>
+                {data.historicalRevenue && data.historicalRevenue.length > 0 && (
+                  <QuarterlyBars title="Revenue" data={data.historicalRevenue} color="#10B981" prefix="$" />
+                )}
+                {data.historicalEPS && data.historicalEPS.length > 0 && (
+                  <QuarterlyBars title="EPS" data={data.historicalEPS} color="#6366F1" prefix="$" decimals />
+                )}
+                {data.historicalFreeCashFlow && data.historicalFreeCashFlow.length > 0 && (
+                  <QuarterlyBars title="Free cash flow" data={data.historicalFreeCashFlow} color="#F59E0B" prefix="$" />
+                )}
+              </div>
+            </section>
+
+            <section className={styles.card}>
+              <h3>Metrics</h3>
+              <div className={styles.metricsGrid}>
+                {METRIC_GROUPS.map((group) => {
+                  const items = group.keys
+                    .map((key) => data.calculatedMetrics[key])
+                    .filter((item): item is MetricItem => Boolean(item));
+                  if (items.length === 0) return null;
+                  return (
+                    <table key={group.title} className={styles.metricsTable}>
+                      <caption>{group.title}</caption>
+                      <tbody>
+                        {items.map((item) => <MetricRow key={item.name} item={item} />)}
+                      </tbody>
+                    </table>
+                  );
+                })}
+              </div>
+              <p className={styles.note}>
+                Trends compare the latest quarter with the one before. Status colors come from the same rules that
+                produce the fundamental state above.
+              </p>
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 };

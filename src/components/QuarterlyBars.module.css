@@ -1,0 +1,70 @@
+/* frontend/src/components/QuarterlyBars.module.css */
+.figure {
+  background-color: #111827;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  margin: 0;
+  padding: 14px 16px;
+}
+
+.caption {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.title {
+  color: #E5E7EB;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.latest {
+  color: #F9FAFB;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.up {
+  color: #10B981;
+  font-size: 13px;
+}
+
+.down {
+  color: #EF4444;
+  font-size: 13px;
+}
+
+.chart {
+  display: block;
+  height: 140px;
+  width: 100%;
+}
+
+.zero {
+  stroke: #4B5563;
+  stroke-width: 1;
+}
+
+.labels {
+  display: grid;
+  margin-top: 6px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.value {
+  color: #D1D5DB;
+  font-size: 12px;
+}
+
+.quarter {
+  color: #6B7280;
+  font-size: 11px;
+}

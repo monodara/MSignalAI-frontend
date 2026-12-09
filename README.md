@@ -100,8 +100,11 @@ flowchart LR
   random walk, EWMA volatility and ARIMA, and what the stock did after past occurrences of each
   signal versus any random day, with sample sizes and significance.
 - **News:** sentiment summary, impact badges, filters and sorting, and a "why it matters" line per event.
-- **Fundamentals:** profitability, growth, cash flow and balance sheet metrics with quarterly trends.
-- **Watchlist:** saved in the browser, with prices, change and the latest cached AI bias.
+- **Fundamentals:** state cards for profitability, growth, cash flow, balance sheet and valuation,
+  grouped metrics with trends and status, and quarterly bar charts for revenue, EPS and free cash flow.
+- **Watchlist:** saved in the browser. Compares stocks side by side: price and daily change, 30-day
+  sparkline, width of the 5-day range, currently active signals (highlighted if historically
+  significant) and the latest cached AI bias. Sortable by change, range width or active signals.
 - **AI chat:** suggested questions, conversation kept across refreshes, clickable tickers.
 
 ## 5-day range and signal history
@@ -125,12 +128,18 @@ starting at the last close. Three models produce ranges:
 **How the model is chosen.** Every model is backtested walk-forward: on each of about 245 past days
 it only sees earlier prices, and its 5-day range is checked against the actual close 5 days later.
 The models are compared on coverage (did the price land inside the 50% / 80% range?) and on the 80%
-interval score, which penalizes both wide ranges and misses. The best-scoring model draws the live
-range; ARIMA is refitted on the latest 250 bars first, so its range reflects current volatility.
+interval score, which penalizes both wide ranges and misses.
+
+Each model also runs in a *calibrated* variant, whose range edges come from the model's own past
+errors instead of the normal distribution (using only errors already known on each day). Calibration
+fixes fat tails, but when volatility rises after a calm period it makes ranges too narrow. So the
+backtest decides: the best of the six model/variant pairs draws the live range. For the stocks tested
+so far the normal variant has usually won, and the page shows both so the trade-off is visible. ARIMA
+is refitted on the latest 250 bars before drawing the live range, so it reflects current volatility.
 
 **What the page reports.** The range, the full model comparison, and the coverage of the chosen
-model, e.g. *"80% range held 73% of the time (~49 independent windows)"*. Consecutive 5-day windows
-overlap, so only about 49 of the ~245 checks are independent.
+model, e.g. *"80% range held 73% of the time (~40 independent windows)"*. Consecutive 5-day windows
+overlap, so only about 40 of the ~200 checks are independent.
 
 ### What happened after similar signals (analysis page)
 
@@ -143,8 +152,11 @@ Each row is compared with the same numbers for *any* day, the base rate, using a
   need 5 more bars to confirm the price extreme, so they count 5 bars later. RSI divergences are found
   by replaying the detector on the history as it stood each day.
 - **Small samples are explicit.** Every row shows its number of occurrences. Signals with fewer than 8
-  are not evaluated, and differences with p ≥ 0.05 are labelled "not significant". With two years of
-  data, that is the usual result, and the page says so.
+  are not evaluated. With two years of data, "not significant" is the usual result, and the page
+  says so.
+- **Many tests at once.** Testing 15 signals means about one would look significant by chance at
+  p < 0.05. P-values are therefore adjusted with Benjamini–Hochberg, and a difference only counts as
+  significant if the adjusted q-value is below 0.05.
 - **AI reading.** Both results are passed to the AI analysis, which adds a short outlook paragraph. It
   is instructed to quote sample sizes and significance and never to turn the numbers into a target or
   a recommendation.
