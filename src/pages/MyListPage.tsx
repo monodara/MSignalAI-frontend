@@ -50,17 +50,31 @@ const MyListPage: React.FC = () => {
     setQuotes(Object.fromEntries(symbols.map((s) => [s, { status: 'loading' } as QuoteState])));
     setOutlooks(Object.fromEntries(symbols.map((s) => [s, { status: 'loading' } as OutlookLoad])));
 
+    const failedQuotes: string[] = [];
     const loadQuotes = runWithConcurrency(symbols, QUOTE_CONCURRENCY, async (symbol) => {
       try {
         const quote = await fetchQuote(symbol);
         if (!cancelled) setQuotes((prev) => ({ ...prev, [symbol]: { status: 'ok', quote } }));
       } catch {
+        failedQuotes.push(symbol);
         if (!cancelled) setQuotes((prev) => ({ ...prev, [symbol]: { status: 'error' } }));
       }
     }, isCancelled);
 
+    const retryFailedQuotes = () =>
+      runWithConcurrency(failedQuotes, 1, async (symbol) => {
+        try {
+          const quote = await fetchQuote(symbol);
+          if (!cancelled) setQuotes((prev) => ({ ...prev, [symbol]: { status: 'ok', quote } }));
+        } catch {
+          // Stays "Price unavailable".
+        }
+      }, isCancelled);
+
     // The range backtest and signal history take a few seconds of server CPU per stock the first
     // time (then they are cached for the day), so they start after the quotes, two stocks at a time.
+    // Quotes that failed (usually the data provider's per-minute limit) are retried once afterwards,
+    // when the daily prices are already cached on the server.
     loadQuotes.then(() =>
       runWithConcurrency(symbols, OUTLOOK_CONCURRENCY, async (symbol) => {
         const [forecast, stats] = await Promise.allSettled([fetchForecast(symbol), fetchSignalStats(symbol)]);
@@ -75,7 +89,7 @@ const MyListPage: React.FC = () => {
         );
         setOutlooks((prev) => ({ ...prev, [symbol]: { status: 'ok', summary } }));
       }, isCancelled)
-    );
+    ).then(retryFailedQuotes);
 
     fetchCachedAnalyses(symbols)
       .then((result) => {

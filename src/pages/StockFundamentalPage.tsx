@@ -27,6 +27,14 @@ const METRIC_GROUPS: { title: string; keys: (keyof CalculatedMetrics)[] }[] = [
 
 const STATUS_LABELS: Record<string, string> = { good: 'Good', neutral: 'Neutral', bad: 'Weak' };
 
+// Display names for metrics whose backend names are abbreviated.
+const METRIC_NAMES: Record<string, string> = {
+  'Latest FCF': 'Free cash flow (latest quarter)',
+  'FCF Trend': 'Free cash flow trend',
+  'FCF Consistent Positive': 'Free cash flow positive every quarter',
+  'Return on Equity (ROE)': 'Return on equity (ROE)',
+};
+
 const MetricRow: React.FC<{ item: MetricItem }> = ({ item }) => {
   const isBoolean = item.name === 'FCF Consistent Positive';
   const value = isBoolean ? (item.status === 'good' ? 'Yes' : 'No') : formatMetricValue(item);
@@ -34,7 +42,7 @@ const MetricRow: React.FC<{ item: MetricItem }> = ({ item }) => {
   const status = item.status && STATUS_LABELS[item.status];
   return (
     <tr>
-      <th scope="row">{item.name.replace('FCF', 'Free cash flow').replace('Consistent Positive', 'positive every quarter')}</th>
+      <th scope="row">{METRIC_NAMES[item.name] ?? item.name}</th>
       <td className={styles.value}>{value ?? (trend ? '' : '—')}</td>
       <td>
         {trend && (
