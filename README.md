@@ -125,7 +125,7 @@ starting at the last close. Three models produce ranges:
 | EWMA volatility | RiskMetrics exponentially weighted volatility (λ = 0.94), reacts to recent swings |
 | ARIMA | ARIMA(p,1,q) on log prices, order picked by AIC; the benchmark |
 
-**How the model is chosen.** Every model is backtested walk-forward: on each of about 245 past days
+**How the model is chosen.** Every model is backtested walk-forward: on each of about 200 past days
 it only sees earlier prices, and its 5-day range is checked against the actual close 5 days later.
 The models are compared on coverage (did the price land inside the 50% / 80% range?) and on the 80%
 interval score, which penalizes both wide ranges and misses.
@@ -176,7 +176,7 @@ rather than as a price oracle.
 | Lightweight Charts | pandas, NumPy, SciPy |
 | Axios, React Markdown | Google Gemini (google-genai), LangChain, LangGraph |
 | CSS Modules | Redis (optional), SQLite |
-| Jest, GitHub Actions, GitHub Pages | pytest, ruff, Docker, Cloud Run, Cloud Build |
+| Jest, GitHub Actions, GitHub Pages | pytest, ruff, Docker, GitHub Actions, Cloud Run |
 
 ## Running locally
 
@@ -224,6 +224,6 @@ src/
 - The watchlist and chat history are stored in the browser only.
 - Chat memory on the server is in-process. The client sends recent history so a conversation
   survives a backend restart, but long conversations are trimmed.
-- The 5-day ranges assume normally distributed returns. Stock returns have fatter tails, so an 80%
-  range can hold less than 80% of the time; the backtest coverage shows by how much.
+- Volatility changes over time, so an 80% range can hold less than 80% of the time, with or
+  without calibration. The backtest coverage shows by how much.
 - Range dates skip weekends but not exchange holidays.
